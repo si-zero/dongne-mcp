@@ -95,3 +95,33 @@ describe("경계 사례", () => {
     expect(findRules({ sido: "서울", sigungu: "중구" }).level).toBe("sigungu");
   });
 });
+
+describe("동을 못 찾은 주소", () => {
+  it("성북구 도로명만 있으면 동 후보만 짧게 돌려준다", async () => {
+    const r = await lookupByAddress("서울 성북구 종암로 25", FROM);
+    expect(r.status).toBe("ambiguous");
+    expect(r.rules).toHaveLength(0);
+    expect(r.candidates).toContain("종암동");
+  });
+});
+
+describe("카카오 주소 검색 연동", () => {
+  it("도로명 주소를 카카오 응답의 법정동·행정동으로 매칭한다", async () => {
+    const kakaoDoc = {
+      address_name: "서울 성북구 종암로 25", x: "127.03599", y: "37.59266",
+      address: { region_1depth_name: "서울", region_2depth_name: "성북구", region_3depth_name: "종암동", region_3depth_h_name: "종암동" },
+    };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ documents: [kakaoDoc] }))) as typeof fetch;
+    process.env.KAKAO_REST_API_KEY = "test-key";
+    try {
+      const r = await lookupByAddress("서울 성북구 종암로 25", FROM);
+      expect(r.address.source).toBe("kakao");
+      expect(r.status).toBe("dong");
+      expect(r.rules[0].targetArea).toBe("종암동");
+    } finally {
+      globalThis.fetch = realFetch;
+      delete process.env.KAKAO_REST_API_KEY;
+    }
+  });
+});

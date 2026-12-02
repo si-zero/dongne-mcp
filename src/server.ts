@@ -1,4 +1,11 @@
 import express from "express";
+
+// .env가 있으면 읽는다 (Node 20.12+ 내장)
+try {
+  process.loadEnvFile();
+} catch {
+  /* .env 없음 */
+}
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "./mcp.js";
 import { findRules, WasteType } from "./rules.js";
@@ -50,4 +57,7 @@ app.get("/calendar.ics", (req, res) => {
 app.get("/healthz", (_req, res) => void res.json({ ok: true }));
 
 const port = Number(process.env.PORT ?? 3000);
-app.listen(port, () => console.log(`dongne-mcp listening on :${port} (POST /mcp)`));
+app.listen(port, () => {
+  console.log(`dongne-mcp listening on :${port} (POST /mcp)`);
+  console.log(`카카오 주소 검색: ${process.env.KAKAO_REST_API_KEY ? "ON" : "OFF (.env에 KAKAO_REST_API_KEY 필요)"}`);
+});

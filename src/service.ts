@@ -39,6 +39,7 @@ export interface LookupResult {
   message: string;
   address: ResolvedAddress;
   rules: DisposalRule[];
+  candidates?: string[];
   summary?: string;
   upcoming?: ScheduleEntry[];
   warnings?: string[];
@@ -58,6 +59,11 @@ export async function lookupByAddress(address: string, fromDate?: string, days =
     return { status: "address_unknown", address: resolved, rules: [], message: "주소에서 구(시·군) 이름을 찾지 못했어요. '성북구 종암동'처럼 구와 동을 함께 알려 주세요." };
   const base: LookupResult = { status: found.level, message: found.message, address: resolved, rules: found.rules };
   if (found.level !== "dong" && found.level !== "sigungu") {
+    // 후보가 많으면 규칙 전체 대신 동 이름 후보만 돌려준다
+    if (found.rules.length > 3) {
+      const candidates = found.rules.map((r) => r.targetArea);
+      return { ...base, rules: [], candidates, summary: `${found.message}\n후보: ${candidates.join(", ")}` };
+    }
     if (found.rules.length) base.summary = found.rules.map(describeRule).join("\n\n");
     return base;
   }
